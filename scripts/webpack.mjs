@@ -56,6 +56,7 @@ export default (env = {}) => ({
     new CopyPlugin({
       patterns: [
         { from: 'assets', to: 'assets' },
+        { from: 'src/gsm/*.js', to: 'js/[name][ext]' },
         { from: 'src/views/*.html', to: 'views/[name][ext]' },
         { from: 'node_modules/pdfjs-dist/build/pdf.min.mjs', to: 'vendor/pdf.min.mjs' },
         { from: 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs', to: 'vendor/pdf.worker.min.mjs' },

@@ -1,4 +1,3 @@
-import { getConfiguration } from '@shared/configuration/get-configuration';
 import { debug } from '@shared/debug';
 import { createElement } from '@shared/dom/create-element';
 import { getParsingPaused } from '@shared/extension/get-parsing-paused';
@@ -10,6 +9,8 @@ import { receiveBackgroundMessage } from '@shared/messages/receiving/receive-bac
 import { KeybindManager } from '../integration/keybind-manager';
 import { Registry } from '../integration/registry';
 import { BaseParser } from './base.parser';
+
+const GSM_SHOW_PARSE_BUTTON = false;
 
 export class TriggerParser extends BaseParser {
   protected _parseKeyManager = new KeybindManager(['parseKey']);
@@ -40,7 +41,7 @@ export class TriggerParser extends BaseParser {
       onBroadcastMessage(
         'configurationUpdated',
         async () => {
-          const show = await getConfiguration('showParseButton');
+          const show = GSM_SHOW_PARSE_BUTTON;
           const paused = await getParsingPaused();
 
           this._buttonRoot.style.display = show && !paused ? 'block' : 'none';
@@ -50,12 +51,12 @@ export class TriggerParser extends BaseParser {
     );
 
     this._disposers.push(
-      onBroadcastMessage('parsingPaused', async (paused: boolean) => {
+      onBroadcastMessage('parsingPaused', (paused: boolean) => {
         if (paused) {
           this._buttonRoot.style.display = 'none';
           this._parseKeyManager.deactivate();
         } else {
-          const show = await getConfiguration('showParseButton');
+          const show = GSM_SHOW_PARSE_BUTTON;
 
           this._buttonRoot.style.display = show ? 'block' : 'none';
           this._parseKeyManager.activate();
@@ -99,7 +100,6 @@ export class TriggerParser extends BaseParser {
       }),
       createElement('div', { innerText: 'Parse', handler: () => this.initParse() }),
     );
-
-    document.body.appendChild(this._buttonRoot);
+    // GSM keeps page parsing command-driven; do not inject Jiten's floating page button.
   }
 }

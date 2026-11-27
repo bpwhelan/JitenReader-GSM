@@ -58,6 +58,8 @@ export const requestByUrl = async <Key extends keyof JitenEndpoints>(
   }
 
   const usedUrl = new URL(`${baseUrl}/${action}`);
+  // GSM consumes this ID locally; all retries of one operation share it.
+  const requestId = crypto.randomUUID();
   let lastError: unknown;
 
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
@@ -70,6 +72,7 @@ export const requestByUrl = async <Key extends keyof JitenEndpoints>(
           'Content-Type': 'application/json',
           Authorization: `ApiKey ${apiToken}`,
           Accept: 'application/json',
+          'X-GSM-Request-Id': requestId,
         },
         body: params ? JSON.stringify(params) : undefined,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

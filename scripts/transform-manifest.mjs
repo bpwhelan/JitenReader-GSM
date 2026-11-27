@@ -1,3 +1,5 @@
+const GSM_CHROME_EXTENSION_KEY = 'RDnU8X9qESWlTcGD55Vsdlfna93HJo1g';
+
 export const transformManifest = (content, env) => {
   const manifest = JSON.parse(content.toString());
 
@@ -6,6 +8,7 @@ export const transformManifest = (content, env) => {
   }
 
   if (env.firefox) {
+    delete manifest.key;
     delete manifest.minimum_chrome_version;
 
     Object.assign(manifest, {
@@ -18,11 +21,13 @@ export const transformManifest = (content, env) => {
           strict_min_version: '126.0',
           data_collection_permissions: {
             required: ['websiteContent'],
-            optional: []
-          }
+            optional: [],
+          },
         },
       },
     });
+  } else {
+    manifest.key = GSM_CHROME_EXTENSION_KEY;
   }
 
   return JSON.stringify(manifest, null, 2);

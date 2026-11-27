@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:gsm-overlay": "powershell -ExecutionPolicy Bypass -File ./local-build-chrome-overlay.ps1",
     "watch": "node scripts/build.mjs --watch",
     "pack": "node scripts/build.mjs --pack",
     "preversion": "eslint src && npm run lint:ff && npm run build",

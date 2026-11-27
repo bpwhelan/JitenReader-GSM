@@ -57,7 +57,7 @@ export const DEFAULT_CONFIGURATION = Object.freeze<ConfigurationSchema>({
 
   hideInactiveTabs: true,
   showCurrentOnTop: true,
-  showParseButton: true,
+  showParseButton: false,
 
   enabledFeatures: ['reader-mode'],
   disabledParsers: [],
