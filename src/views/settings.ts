@@ -7,8 +7,13 @@ import { displayToast } from '@shared/dom/display-toast';
 import { findElement } from '@shared/dom/find-element';
 import { withElement } from '@shared/dom/with-element';
 import { withElements } from '@shared/dom/with-elements';
+import { CLIPBOARD_READER_STORAGE_KEY } from '@shared/extension/clipboard-reader-tab';
+import { getParsingPaused } from '@shared/extension/get-parsing-paused';
+import { onParsingPausedChanged } from '@shared/extension/on-parsing-paused-changed';
+import { setParsingPaused } from '@shared/extension/set-parsing-paused';
 import { fetchStudyDecks } from '@shared/jiten/fetch-study-decks';
 import { ping } from '@shared/jiten/ping';
+import { StudyDeckType } from '@shared/jiten/types';
 import { ConfigurationUpdatedCommand } from '@shared/messages/broadcast/configuration-updated.command';
 import { ProfileSwitchedCommand } from '@shared/messages/broadcast/profile-switched.command';
 import { onBroadcastMessage } from '@shared/messages/receiving/on-broadcast-message';
@@ -188,8 +193,9 @@ withElement('#jitenStudyDeckId', (select: HTMLSelectElement) => {
 
     try {
       const decks = await fetchStudyDecks({ apiToken: apiKey });
+      const wordLists = decks.filter((deck) => deck.deckType === StudyDeckType.STATIC_WORD_LIST);
 
-      for (const deck of decks) {
+      for (const deck of wordLists) {
         const option = document.createElement('option');
 
         option.value = String(deck.userStudyDeckId);
@@ -197,9 +203,15 @@ withElement('#jitenStudyDeckId', (select: HTMLSelectElement) => {
         select.appendChild(option);
       }
 
-      const currentValue = await getConfiguration('jitenStudyDeckId');
+      const currentValue = String(await getConfiguration('jitenStudyDeckId'));
+      const isWordList = wordLists.some((deck) => String(deck.userStudyDeckId) === currentValue);
 
-      select.value = String(currentValue);
+      if (currentValue && !isWordList) {
+        await setConfiguration('jitenStudyDeckId', '');
+        configurationUpdatedCommand.send();
+      }
+
+      select.value = isWordList ? currentValue : '';
     } catch {
       // API unreachable
     }
@@ -234,6 +246,8 @@ withElement('#export-settings', (button) => {
 
     void chrome.storage.local.get().then((configuration) => {
       const includeApiKey = (document.getElementById('exportApiKey') as HTMLInputElement)?.checked;
+
+      delete configuration[CLIPBOARD_READER_STORAGE_KEY];
 
       if (!includeApiKey) {
         Object.keys(configuration).forEach((key) => {
@@ -288,8 +302,10 @@ withElement('#import-settings', (button) => {
         return;
       }
 
+      const clipboardLines = await chrome.storage.local.get(CLIPBOARD_READER_STORAGE_KEY);
+
       await chrome.storage.local.clear();
-      await chrome.storage.local.set(data);
+      await chrome.storage.local.set({ ...data, ...clipboardLines });
 
       const activeProfileId = await getActiveProfileId();
 
@@ -323,6 +339,30 @@ withElement('#exportApiKey', (checkbox: HTMLInputElement) => {
       warning.style.display = checkbox.checked ? 'block' : 'none';
     }
   });
+});
+
+const renderParsingPaused = (paused: boolean): void => {
+  const checkbox = document.getElementById('parsingPaused') as HTMLInputElement | null;
+  const notice = document.getElementById('parsingPausedNotice');
+
+  if (checkbox) {
+    checkbox.checked = paused;
+  }
+
+  if (notice) {
+    notice.style.display = paused ? 'flex' : 'none';
+  }
+};
+
+void getParsingPaused().then(renderParsingPaused);
+onParsingPausedChanged(renderParsingPaused);
+
+withElement('#parsingPaused', (checkbox: HTMLInputElement) => {
+  checkbox.addEventListener('change', () => void setParsingPaused(checkbox.checked));
+});
+
+withElement('#resumeParsingButton', (button: HTMLInputElement) => {
+  button.addEventListener('click', () => void setParsingPaused(false));
 });
 
 //#endregion

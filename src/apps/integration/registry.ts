@@ -30,6 +30,7 @@ export class Registry {
   public static readonly sentenceManager = new SentenceManager();
   public static readonly textHighlighterOptions: TextHighlighterOptions = {
     skipFurigana: false,
+    furiganaOnlyOnNew: false,
     generatePitch: false,
     markFrequency: false,
     markAll: false,
@@ -156,7 +157,10 @@ export class Registry {
 
     const isNew = state.some((s) => newStates.includes(s));
     const isFrequent =
-      markFrequency !== false && card.frequencyRank <= markFrequency && (markAll || isNew);
+      markFrequency !== false &&
+      card.frequencyRank > 0 &&
+      card.frequencyRank <= markFrequency &&
+      (markAll || isNew);
 
     document
       .querySelectorAll(`[wordId="${wordId}"][readingIndex="${readingIndex}"]`)

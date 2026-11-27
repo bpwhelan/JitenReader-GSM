@@ -305,13 +305,12 @@ export class Popup {
    */
   private renderNodes(): void {
     this._shadowRoot = this._root.attachShadow({ mode: 'closed' });
+    const stylesheet = createElement('link', {
+      attributes: { rel: 'stylesheet', href: getStyleUrl('popup') },
+      events: { onload: () => this.setPosition() },
+    });
 
-    this._shadowRoot.append(
-      createElement('link', { attributes: { rel: 'stylesheet', href: getStyleUrl('popup') } }),
-      this._themeStyles,
-      this._customStyles,
-      this._popup,
-    );
+    this._shadowRoot.append(stylesheet, this._themeStyles, this._customStyles, this._popup);
 
     this._popup.appendChild(this._resizeHandle);
     this.initResize();
@@ -538,6 +537,9 @@ export class Popup {
     );
     this.addMiningButton('blacklist', 'blacklist', undefined, () =>
       performFlaggedDeckAction('blacklist'),
+    );
+    this.addMiningButton('suspend', 'suspend', undefined, () =>
+      performFlaggedDeckAction('suspend'),
     );
 
     this._mineButtons.appendChild(
@@ -947,11 +949,12 @@ export class Popup {
    * view-only for them: every actionable section is hidden regardless of configuration.
    */
   private applyActionVisibility(card: JitenCard): void {
-    const reviewable = !card.cardState.includes(JitenCardState.REDUNDANT);
+    const actionable = !card.cardState.includes(JitenCardState.REDUNDANT);
+    const gradable = actionable && !card.cardState.includes(JitenCardState.SUSPENDED);
 
-    this._mineButtons.style.display = reviewable && this._showMiningActions ? '' : 'none';
-    this._rotateButtons.style.display = reviewable && this._rotation.showActions ? '' : 'none';
-    this._gradeButtons.style.display = reviewable && this._grading.showActions ? '' : 'none';
+    this._mineButtons.style.display = actionable && this._showMiningActions ? '' : 'none';
+    this._rotateButtons.style.display = actionable && this._rotation.showActions ? '' : 'none';
+    this._gradeButtons.style.display = gradable && this._grading.showActions ? '' : 'none';
   }
 
   private adjustMiningButtons(card: JitenCard): void {
@@ -1032,7 +1035,9 @@ export class Popup {
       createElement('div', {
         id: 'meta',
         class: 'subsection',
-        children: [this.getPitchAccentBlock(card), this.getFrequencyBlock(card)],
+        children: [this.getPitchAccentBlock(card), this.getFrequencyBlock(card)].filter(
+          (block) => block !== null,
+        ),
       }),
       ...this.getDeckMembershipBlock(card),
     );
@@ -1312,8 +1317,13 @@ export class Popup {
     return svg;
   }
 
-  private getFrequencyBlock(card: JitenCard): HTMLDivElement {
+  /** A missing rank means the word is unranked in the reader's frequency source, not that it is the commonest word. */
+  private getFrequencyBlock(card: JitenCard): HTMLDivElement | null {
     const { frequencyRank } = card;
+
+    if (!frequencyRank || frequencyRank <= 0) {
+      return null;
+    }
 
     return createElement('div', {
       id: 'frequency',
