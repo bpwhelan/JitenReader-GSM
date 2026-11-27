@@ -1,9 +1,17 @@
+param([string]$GsmRoot = (Join-Path $PSScriptRoot '..\GameSentenceMiner'))
+
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BuildPath = Join-Path $RepoRoot "jiten.reader"
-$OverlayRoot = "C:\Users\Beangate\GSM\GameSentenceMiner\GSM_Overlay"
-$DestinationPath = Join-Path $OverlayRoot "jiten.reader"
+$OverlayRoot = (Resolve-Path -LiteralPath (Join-Path $GsmRoot 'GSM_Overlay')).Path
+$DestinationPath = Join-Path $OverlayRoot 'jiten.reader'
+if (-not (Test-Path -LiteralPath (Join-Path $DestinationPath 'manifest.json') -PathType Leaf)) {
+    throw "Expected an existing GSM extension in $DestinationPath"
+}
+if ((Get-Item -LiteralPath $DestinationPath).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+    throw "Unexpected linked extension destination: $DestinationPath"
+}
 $ManifestDisplayName = "Jiten Reader for GSM Overlay"
 $ExpectedExtensionKey = "RDnU8X9qESWlTcGD55Vsdlfna93HJo1g"
 $BridgeScriptPath = "js/gsm-settings-bridge.js"
@@ -19,6 +27,7 @@ Write-Host "Building Chromium package..."
 Push-Location $RepoRoot
 try {
     npm run build -- chrome
+    if ($LASTEXITCODE -ne 0) { throw "Jiten Reader build failed with exit code $LASTEXITCODE" }
 } finally {
     Pop-Location
 }

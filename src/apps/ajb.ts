@@ -284,6 +284,8 @@ export class AJB {
 
 const isBuiltInReader = !!document.querySelector('meta[name="jiten-reader"][content="built-in"]');
 
-if (!isBuiltInReader) {
+const gsmScope = document.documentElement?.dataset.gsmReaderScope;
+
+if (!isBuiltInReader && location.href !== 'about:blank' && gsmScope !== 'disabled' && gsmScope !== 'feed') {
   new AJB();
 }
